@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Note sur 10 — le jeu</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;1,600&display=swap');
+
+:root{
+  --bg: #0F262A;
+  --bg-alt: #14323A;
+  --surface: #1B3E46;
+  --surface-2: #204750;
+  --gold: #E8B93F;
+  --coral: #E2574C;
+  --teal: #4FB3A9;
+  --cream: #F3E9D2;
+  --text: #F5EFE6;
+  --text-muted: #9FC1C4;
+  --line: rgba(245,239,230,0.14);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background: radial-gradient(ellipse at top, var(--bg-alt), var(--bg) 70%);
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  padding: 32px 16px 64px;
+}
+
+.app{ width:100%; max-width: 620px; }
+
+h1,h2,h3{ font-family:'Baloo 2', sans-serif; margin:0; }
+
+.masthead{ text-align:center; margin-bottom: 28px; }
+.masthead .eyebrow{
+  font-family:'Baloo 2', sans-serif;
+  font-size: 13px; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 6px; font-weight:700;
+}
+.masthead h1{ font-size: 34px; font-weight:800; color: var(--text); }
+.masthead h1 span{ color: var(--coral); }
+.masthead p{ color: var(--text-muted); margin-top:8px; font-size:15px; }
+
+.card{
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.hidden{ display:none !important; }
+
+/* ---- role screen ---- */
+.role-options{ display:flex; flex-direction:column; gap:14px; }
+.role-btn{
+  display:flex; align-items:center; gap:14px; padding:18px; border-radius:16px;
+  border: 1px solid var(--line); background: var(--bg-alt); cursor:pointer; text-align:left;
+}
+.role-btn .icon{
+  width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-family:'Baloo 2',sans-serif; font-weight:800; font-size:18px; flex-shrink:0;
+}
+.role-btn.admin .icon{ background: rgba(232,185,63,0.2); color: var(--gold); }
+.role-btn.guest .icon{ background: rgba(79,179,169,0.2); color: var(--teal); }
+.role-btn .txt b{ display:block; font-family:'Baloo 2',sans-serif; font-size:16px; color: var(--text); }
+.role-btn .txt span{ font-size:13px; color: var(--text-muted); }
+.role-btn:hover{ border-color: var(--line); background: var(--surface-2); }
+
+/* ---- form bits (shared) ---- */
+.field{ margin-bottom:16px; }
+.field label{ font-size:12px; color: var(--text-muted); display:block; margin-bottom:5px; font-weight:700; }
+.field input{
+  width:100%; padding:11px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg-alt); color: var(--text);
+  font-family:'Nunito',sans-serif; font-size:15px; letter-spacing: 0.5px;
+}
+.field input.code-input{ text-transform:uppercase; letter-spacing:4px; font-family:'Baloo 2',sans-serif; font-weight:700; text-align:center; font-size:20px; }
+
+.players{ display:flex; gap:12px; margin-bottom: 20px; }
+.player-field{ flex:1; }
+.player-field:nth-child(1) input{ border-left: 3px solid var(--teal); }
+.player-field:nth-child(2) input{ border-left: 3px solid var(--coral); }
+
+.topics-label{ font-size:12px; color: var(--text-muted); font-weight:700; margin-bottom:8px; display:block; }
+.topic-row{ display:flex; gap:8px; margin-bottom:8px; }
+.topic-row input{
+  flex:1; padding:9px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg-alt); color: var(--text); font-size:14px;
+  font-family:'Nunito',sans-serif;
+}
+.topic-row button{
+  width:34px; border:none; border-radius:10px; background: rgba(226,87,76,0.18);
+  color: var(--coral); font-size:16px; cursor:pointer; font-weight:700;
+}
+.topic-row button:hover{ background: rgba(226,87,76,0.32); }
+
+.add-row{ display:flex; gap:8px; margin-top:14px; }
+.add-row input{
+  flex:1; padding:10px 12px; border-radius:10px;
+  border: 1px dashed var(--line); background: transparent; color: var(--text); font-size:14px;
+  font-family:'Nunito',sans-serif;
+}
+.add-row button{
+  padding:0 18px; border:none; border-radius:10px; background: var(--teal); color:#062724;
+  font-weight:700; cursor:pointer; font-family:'Baloo 2',sans-serif;
+}
+
+.btn-main{
+  width:100%; margin-top:20px; padding: 14px; border:none; border-radius: 14px;
+  background: var(--coral); color: #3A0E09; font-family:'Baloo 2',sans-serif;
+  font-weight:800; font-size:17px; letter-spacing:0.5px; cursor:pointer;
+  transition: transform .15s ease;
+}
+.btn-main:hover{ transform: translateY(-2px); }
+.btn-main:disabled{ background: var(--surface-2); color: var(--text-muted); cursor:not-allowed; transform:none; }
+
+.btn-ghost{
+  width:100%; margin-top:10px; padding: 11px; border-radius: 14px;
+  border: 1px solid var(--line); background:transparent; color: var(--text-muted);
+  font-family:'Nunito',sans-serif; font-weight:700; font-size:14px; cursor:pointer;
+}
+
+.hint{ font-size:12px; color: var(--text-muted); margin-top:10px; text-align:center; }
+.error-msg{ font-size:13px; color: var(--coral); margin-top:10px; text-align:center; font-weight:700; }
+
+/* ---- lobby / share ---- */
+.room-code-display{
+  text-align:center; padding: 22px; background: var(--bg-alt); border-radius:16px; margin-bottom:18px;
+}
+.room-code-display .lbl{ font-size:12px; color: var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:2px; }
+.room-code-display .code{ font-family:'Baloo 2',sans-serif; font-size:44px; font-weight:800; color: var(--gold); letter-spacing:6px; margin: 6px 0; }
+.share-link-box{ display:flex; gap:8px; margin-top:10px; }
+.share-link-box input{
+  flex:1; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background: var(--surface);
+  color: var(--text-muted); font-size:12px; font-family:'Nunito',sans-serif;
+}
+.share-link-box button{
+  padding:0 16px; border:none; border-radius:8px; background: var(--teal); color:#062724;
+  font-weight:700; cursor:pointer; font-family:'Baloo 2',sans-serif; font-size:13px;
+}
+.waiting-pulse{
+  display:flex; align-items:center; gap:10px; justify-content:center; color: var(--text-muted); font-size:14px; margin: 14px 0;
+}
+.dot{ width:8px; height:8px; border-radius:50%; background: var(--teal); animation: pulse 1.2s infinite ease-in-out; }
+.dot:nth-child(2){ animation-delay:.2s; }
+.dot:nth-child(3){ animation-delay:.4s; }
+@keyframes pulse{ 0%,100%{opacity:0.3;} 50%{opacity:1;} }
+
+/* ---- game screen ---- */
+.scoreboard{ display:flex; justify-content:space-between; align-items:center; margin-bottom: 22px; }
+.score-box{ text-align:center; flex:1; }
+.score-box .name{ font-size:13px; color: var(--text-muted); font-weight:700; }
+.score-box .pts{ font-family:'Baloo 2',sans-serif; font-size:28px; font-weight:800; }
+.score-box.p1 .pts{ color: var(--teal); }
+.score-box.p2 .pts{ color: var(--coral); }
+.round-tag{ text-align:center; font-size:12px; color: var(--text-muted); padding: 0 10px; }
+
+.turn-banner{
+  text-align:center; background: var(--bg-alt); border-radius: 12px;
+  padding: 10px; margin-bottom: 22px; font-size: 14px; color: var(--text);
+}
+.turn-banner b{ color: var(--gold); }
+.turn-banner.waiting{ color: var(--text-muted); font-style: italic; }
+
+.wheel-zone{ position:relative; display:flex; justify-content:center; margin: 6px 0 22px; }
+.bulb-ring{ position:relative; width: 300px; height:300px; }
+.bulb{
+  position:absolute; width:8px; height:8px; border-radius:50%;
+  background: var(--gold); top:50%; left:50%; margin:-4px 0 0 -4px; opacity:0.35;
+  animation: twinkle 1.6s infinite ease-in-out;
+}
+@keyframes twinkle{ 0%,100%{opacity:0.25;} 50%{opacity:0.9;} }
+.pointer{
+  position:absolute; top:-4px; left:50%; transform: translateX(-50%);
+  width:0; height:0; border-left:14px solid transparent; border-right:14px solid transparent;
+  border-top:22px solid var(--gold); z-index:5; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.4));
+}
+#wheelSvg{
+  position:absolute; top:20px; left:20px; width:260px; height:260px;
+  transition: transform 4.2s cubic-bezier(0.17,0.86,0.25,1);
+  transform: rotate(0deg);
+}
+.hub{
+  position:absolute; top:50%; left:50%; width:44px; height:44px; margin:-22px 0 0 -22px;
+  background: var(--cream); border-radius:50%; z-index:4;
+  border: 3px solid var(--gold); display:flex; align-items:center; justify-content:center;
+  font-family:'Baloo 2',sans-serif; font-weight:800; color:#3A2A0A; font-size:11px;
+}
+
+.spin-btn{
+  display:block; margin: 0 auto; padding: 12px 34px; border:none; border-radius: 30px;
+  background: var(--gold); color:#3A2A0A; font-family:'Baloo 2',sans-serif; font-weight:800;
+  font-size:16px; cursor:pointer;
+}
+.spin-btn:disabled{ background: var(--surface-2); color: var(--text-muted); cursor:not-allowed; }
+
+.topic-reveal{ text-align:center; margin: 22px 0; }
+.topic-reveal .label{ font-size:12px; color: var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:2px; }
+.topic-reveal .topic-text{
+  font-family:'Baloo 2',sans-serif; font-size: 22px; font-weight:700; color: var(--gold);
+  margin-top:6px; line-height:1.3;
+}
+
+.ticket-wrap{ display:flex; justify-content:center; margin: 22px 0; perspective: 1000px; }
+.ticket{
+  width: 220px; height:130px; position:relative; cursor:pointer;
+  transform-style: preserve-3d; transition: transform .6s ease;
+}
+.ticket.flipped{ transform: rotateY(180deg); }
+.ticket.locked{ cursor:default; }
+.ticket-face{
+  position:absolute; inset:0; border-radius:14px; backface-visibility:hidden;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  border: 2px dashed var(--gold);
+}
+.ticket-face::before, .ticket-face::after{
+  content:""; position:absolute; width:20px; height:20px; border-radius:50%;
+  background: var(--bg); top:50%; margin-top:-10px;
+}
+.ticket-face::before{ left:-10px; }
+.ticket-face::after{ right:-10px; }
+.ticket-front{ background: var(--surface-2); }
+.ticket-front .msg{ font-family:'Baloo 2',sans-serif; color: var(--text); font-size:14px; padding: 0 20px; text-align:center; }
+.ticket-front .sub{ font-size:11px; color: var(--text-muted); margin-top:6px; }
+.ticket-back{ background: var(--cream); transform: rotateY(180deg); }
+.ticket-back .num{ font-family:'Baloo 2',sans-serif; font-size:56px; font-weight:800; color: var(--coral); }
+.ticket-back .num-label{ font-size:11px; color:#7A5A20; font-weight:700; letter-spacing:1px; }
+
+.hide-btn{
+  display:block; margin: 14px auto 0; padding: 9px 20px; border:none; border-radius:20px;
+  background: var(--surface-2); color: var(--text); font-family:'Nunito',sans-serif; font-weight:700;
+  font-size:13px; cursor:pointer; border: 1px solid var(--line);
+}
+
+.guess-zone{ text-align:center; margin: 22px 0; }
+.guess-zone .label{ font-size:13px; color: var(--text-muted); margin-bottom:12px; }
+.guess-controls{ display:flex; align-items:center; justify-content:center; gap:14px; }
+.step-btn{
+  width:40px; height:40px; border-radius:50%; border:1px solid var(--line);
+  background: var(--bg-alt); color: var(--text); font-size:18px; cursor:pointer; font-weight:700;
+}
+.guess-num{ font-family:'Baloo 2',sans-serif; font-size:40px; font-weight:800; color: var(--teal); min-width:60px; }
+.validate-btn{
+  display:block; margin: 18px auto 0; padding: 12px 30px; border:none; border-radius:30px;
+  background: var(--teal); color:#062724; font-family:'Baloo 2',sans-serif; font-weight:800;
+  font-size:15px; cursor:pointer;
+}
+
+.result{ text-align:center; margin: 22px 0; }
+.result .row{ display:flex; justify-content:center; gap: 30px; margin-bottom:14px; }
+.result .col{ text-align:center; }
+.result .col .n{ font-family:'Baloo 2',sans-serif; font-size:32px; font-weight:800; }
+.result .col.real .n{ color: var(--coral); }
+.result .col.guess .n{ color: var(--teal); }
+.result .col .l{ font-size:11px; color: var(--text-muted); font-weight:700; text-transform:uppercase; }
+.result .verdict{ font-family:'Baloo 2',sans-serif; font-size:16px; margin-bottom: 4px; color: var(--gold); }
+.result .pts-earned{ font-size:13px; color: var(--text-muted); }
+.next-btn{
+  display:block; margin: 18px auto 0; padding: 13px 32px; border:none; border-radius:30px;
+  background: var(--coral); color:#3A0E09; font-family:'Baloo 2',sans-serif; font-weight:800;
+  font-size:16px; cursor:pointer;
+}
+
+/* admin topic editor inside game */
+.topics-toggle{
+  text-align:center; font-size:13px; color: var(--text-muted); cursor:pointer; text-decoration:underline;
+  margin-bottom: 14px;
+}
+.topics-editor{ margin-bottom: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+
+.restart-link{ text-align:center; margin-top: 24px; font-size:13px; }
+.restart-link a{ color: var(--text-muted); cursor:pointer; text-decoration: underline; }
+
+.connection-note{
+  font-size:12px; color: var(--text-muted); text-align:center; margin-top:18px; line-height:1.6;
+}
+
+@media (max-width: 420px){
+  .masthead h1{ font-size:26px; }
+  .bulb-ring{ width:260px; height:260px; }
+  #wheelSvg{ width:220px; height:220px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="masthead">
+    <div class="eyebrow">Jeu de couple — en ligne</div>
+    <h1>Note sur <span>10</span></h1>
+    <p id="taglineText">Un sujet tombe sur la roue, une note secrète est tirée au sort, et l'autre doit la deviner.</p>
+  </div>
+
+  <!-- ============ CONFIG FIREBASE REQUISE : voir instructions fournies séparément ============ -->
+
+  <!-- ROLE SCREEN -->
+  <div id="roleScreen" class="card">
+    <div class="role-options">
+      <div class="role-btn admin" id="chooseAdmin">
+        <div class="icon">A</div>
+        <div class="txt"><b>Je crée la partie</b><span>Tu choisis les sujets, tu génères un code à partager</span></div>
+      </div>
+      <div class="role-btn guest" id="chooseGuest">
+        <div class="icon">B</div>
+        <div class="txt"><b>Je rejoins une partie</b><span>Tu entres le code que ton/ta partenaire t'a envoyé</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN SETUP -->
+  <div id="adminSetup" class="card hidden">
+    <div class="field">
+      <label>Ton prénom</label>
+      <input type="text" id="adminName" placeholder="Toi" maxlength="16">
+    </div>
+
+    <span class="topics-label">Sujets de la roue</span>
+    <div id="topicsList"></div>
+
+    <div class="add-row">
+      <input type="text" id="newTopicInput" placeholder="Ajouter un sujet..." maxlength="60">
+      <button id="addTopicBtn">Ajouter</button>
+    </div>
+
+    <button class="btn-main" id="createRoomBtn">Créer la partie</button>
+    <div class="hint" id="setupHint">Il faut au moins 3 sujets pour lancer la roue.</div>
+    <button class="btn-ghost" id="backFromAdmin">Retour</button>
+  </div>
+
+  <!-- ADMIN LOBBY (waiting for guest) -->
+  <div id="adminLobby" class="card hidden">
+    <div class="room-code-display">
+      <div class="lbl">Code de la partie</div>
+      <div class="code" id="roomCodeOut">----</div>
+      <div class="share-link-box">
+        <input type="text" id="shareLinkOut" readonly>
+        <button id="copyLinkBtn">Copier</button>
+      </div>
+    </div>
+    <div class="waiting-pulse" id="lobbyWaiting"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span>en attente que ton ou ta partenaire rejoigne...</span></div>
+    <button class="btn-main hidden" id="startGameBtn">Commencer la partie</button>
+  </div>
+
+  <!-- GUEST JOIN -->
+  <div id="guestJoin" class="card hidden">
+    <div class="field">
+      <label>Ton prénom</label>
+      <input type="text" id="guestName" placeholder="Ta moitié" maxlength="16">
+    </div>
+    <div class="field">
+      <label>Code de la partie</label>
+      <input type="text" id="joinCodeInput" class="code-input" placeholder="AB12" maxlength="4">
+    </div>
+    <button class="btn-main" id="joinRoomBtn">Rejoindre la partie</button>
+    <div class="error-msg hidden" id="joinError"></div>
+    <button class="btn-ghost" id="backFromGuest">Retour</button>
+  </div>
+
+  <!-- GUEST WAITING -->
+  <div id="guestWaiting" class="card hidden">
+    <div class="waiting-pulse"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span>en attente que la partie commence...</span></div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="gameScreen" class="hidden">
+
+    <div class="card">
+      <div class="scoreboard">
+        <div class="score-box p1">
+          <div class="name" id="scoreName1">Joueur 1</div>
+          <div class="pts" id="score1">0</div>
+        </div>
+        <div class="round-tag">Manche<br><span id="roundNum">1</span></div>
+        <div class="score-box p2">
+          <div class="name" id="scoreName2">Joueur 2</div>
+          <div class="pts" id="score2">0</div>
+        </div>
+      </div>
+
+      <div id="adminTopicsBlock" class="hidden">
+        <div class="topics-toggle" id="topicsToggle">Modifier les sujets</div>
+        <div class="topics-editor hidden" id="topicsEditor">
+          <div id="topicsListGame"></div>
+          <div class="add-row">
+            <input type="text" id="newTopicInputGame" placeholder="Ajouter un sujet..." maxlength="60">
+            <button id="addTopicBtnGame">Ajouter</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="turn-banner" id="turnBanner"></div>
+
+      <div class="wheel-zone">
+        <div class="bulb-ring" id="bulbRing">
+          <div class="pointer"></div>
+          <svg id="wheelSvg" viewBox="0 0 260 260"></svg>
+          <div class="hub">GO</div>
+        </div>
+      </div>
+
+      <button class="spin-btn hidden" id="spinBtn">Tourner la roue</button>
+
+      <div class="topic-reveal hidden" id="topicReveal">
+        <div class="label">Le sujet est</div>
+        <div class="topic-text" id="topicText"></div>
+      </div>
+
+      <div class="ticket-wrap hidden" id="ticketWrap">
+        <div class="ticket" id="ticket">
+          <div class="ticket-face ticket-front">
+            <div class="msg" id="ticketFrontMsg"></div>
+            <div class="sub" id="ticketFrontSub">appuie pour révéler</div>
+          </div>
+          <div class="ticket-face ticket-back">
+            <div class="num" id="secretNumDisplay">0</div>
+            <div class="num-label">TA NOTE SECRÈTE</div>
+          </div>
+        </div>
+      </div>
+      <button class="hide-btn hidden" id="hideTicketBtn">J'ai vu, cacher la carte</button>
+
+      <div class="guess-zone hidden" id="guessZone">
+        <div class="label" id="guessLabel"></div>
+        <div class="guess-controls">
+          <button class="step-btn" id="guessDown">−</button>
+          <div class="guess-num" id="guessValue">5</div>
+          <button class="step-btn" id="guessUp">+</button>
+        </div>
+        <button class="validate-btn" id="validateGuessBtn">Valider ma réponse</button>
+      </div>
+
+      <div class="result hidden" id="resultZone">
+        <div class="verdict" id="verdictText"></div>
+        <div class="row">
+          <div class="col real"><div class="n" id="realNumOut">0</div><div class="l">Note réelle</div></div>
+          <div class="col guess"><div class="n" id="guessNumOut">0</div><div class="l">Note devinée</div></div>
+        </div>
+        <div class="pts-earned" id="ptsEarnedText"></div>
+        <button class="next-btn" id="nextRoundBtn">Manche suivante</button>
+      </div>
+    </div>
+
+    <div class="restart-link"><a id="restartLink">Quitter la partie</a></div>
+  </div>
+
+  <div class="connection-note">Connecté en direct via Firebase. Le code de partie suffit à rejoindre — ne le partage qu'avec la personne concernée.</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ======================================================================
+   CONFIGURATION FIREBASE — à remplacer par tes propres identifiants
+   (Console Firebase > Paramètres du projet > Vos applications > Web)
+   ====================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyACwN4BBQwODr3dEGSksQLf5QsHnp9aCn4",
+  authDomain: "jeux-mega-fun.firebaseapp.com",
+  databaseURL: "https://jeux-mega-fun-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "jeux-mega-fun",
+  storageBucket: "jeux-mega-fun.firebasestorage.app",
+  messagingSenderId: "691847332978",
+  appId: "1:691847332978:web:0b720d20a7c0d3c87faeeb"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+/* ====================================================================== */
+
+const DEFAULT_TOPICS = [
+  "Ta soirée parfaite",
+  "Un plat que tu détestes",
+  "Ton film culte",
+  "Un souvenir de vacances",
+  "Ta corvée préférée (ou pas)",
+  "Un talent caché",
+  "Ton animal totem",
+  "Une chanson qui te fait pleurer",
+  "Ton pire cadeau reçu",
+  "Un rêve récurrent"
+];
+const SLICE_COLORS = ["#E8B93F", "#E2574C", "#4FB3A9", "#7B9E8A"];
+
+let adminTopics = [...DEFAULT_TOPICS];
+let myRole = null;
+let roomCode = null;
+let roomRef = null;
+let currentRotation = 0;
+let guessValue = 5;
+let lastSpinToken = null;
+let lastPhaseSeen = null;
+
+const el = (id) => document.getElementById(id);
+const show = (id) => el(id).classList.remove("hidden");
+const hide = (id) => el(id).classList.add("hidden");
+
+function genCode(){
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let c = "";
+  for (let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  return c;
+}
+
+/* ---------- URL params: pre-fill guest join ---------- */
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get("room")){
+  hide("roleScreen");
+  show("guestJoin");
+  el("joinCodeInput").value = urlParams.get("room").toUpperCase();
+}
+
+/* ---------- role selection ---------- */
+el("chooseAdmin").addEventListener("click", () => {
+  hide("roleScreen"); show("adminSetup"); renderTopicsSetup("topicsList");
+});
+el("chooseGuest").addEventListener("click", () => { hide("roleScreen"); show("guestJoin"); });
+el("backFromAdmin").addEventListener("click", () => { hide("adminSetup"); show("roleScreen"); });
+el("backFromGuest").addEventListener("click", () => { hide("guestJoin"); show("roleScreen"); });
+
+/* ---------- admin: topics editor (setup) ---------- */
+function renderTopicsSetup(targetId){
+  const list = el(targetId);
+  list.innerHTML = "";
+  adminTopics.forEach((t, i) => {
+    const row = document.createElement("div");
+    row.className = "topic-row";
+    row.innerHTML = `<input type="text" data-idx="${i}" value="${t.replace(/"/g,'&quot;')}"><button data-remove="${i}">×</button>`;
+    list.appendChild(row);
+  });
+  list.querySelectorAll("input").forEach(inp => {
+    inp.addEventListener("input", (e) => {
+      adminTopics[+e.target.dataset.idx] = e.target.value;
+      if (targetId === "topicsListGame") pushTopicsUpdate();
+    });
+  });
+  list.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      adminTopics.splice(+e.target.dataset.remove, 1);
+      renderTopicsSetup(targetId);
+      if (targetId === "topicsList") updateStartState();
+      if (targetId === "topicsListGame") pushTopicsUpdate();
+    });
+  });
+  if (targetId === "topicsList") updateStartState();
+}
+
+function updateStartState(){
+  const valid = adminTopics.filter(t => t.trim().length > 0);
+  el("createRoomBtn").disabled = valid.length < 3;
+  el("setupHint").textContent = valid.length < 3
+    ? "Il faut au moins 3 sujets pour lancer la roue."
+    : `${valid.length} sujets prêts. Bonne partie !`;
+}
+
+el("addTopicBtn").addEventListener("click", () => {
+  const inp = el("newTopicInput");
+  if (inp.value.trim()){ adminTopics.push(inp.value.trim()); inp.value = ""; renderTopicsSetup("topicsList"); }
+});
+el("newTopicInput").addEventListener("keydown", (e) => { if (e.key === "Enter"){ e.preventDefault(); el("addTopicBtn").click(); } });
+
+el("addTopicBtnGame").addEventListener("click", () => {
+  const inp = el("newTopicInputGame");
+  if (inp.value.trim()){ adminTopics.push(inp.value.trim()); inp.value = ""; renderTopicsSetup("topicsListGame"); pushTopicsUpdate(); }
+});
+el("newTopicInputGame").addEventListener("keydown", (e) => { if (e.key === "Enter"){ e.preventDefault(); el("addTopicBtnGame").click(); } });
+
+function pushTopicsUpdate(){
+  const valid = adminTopics.filter(t => t.trim().length > 0);
+  if (roomRef && valid.length >= 3) roomRef.child("topics").set(valid);
+}
+
+el("topicsToggle").addEventListener("click", () => {
+  el("topicsEditor").classList.toggle("hidden");
+});
+
+/* ---------- admin: create room ---------- */
+el("createRoomBtn").addEventListener("click", () => {
+  const name = el("adminName").value.trim() || "Toi";
+  const validTopics = adminTopics.filter(t => t.trim());
+  roomCode = genCode();
+  roomRef = db.ref("rooms/" + roomCode);
+  myRole = 0;
+
+  roomRef.set({
+    players: { 0: name, 1: null },
+    topics: validTopics,
+    phase: "lobby",
+    round: 1,
+    revealerIdx: 0,
+    scores: { 0: 0, 1: 0 },
+    currentTopic: "", targetIndex: 0, spinToken: 0,
+    secretNote: 0, guessValue: 0
+  });
+
+  el("roomCodeOut").textContent = roomCode;
+  const link = window.location.origin + window.location.pathname + "?room=" + roomCode;
+  el("shareLinkOut").value = link;
+
+  hide("adminSetup"); show("adminLobby");
+  listenToRoom();
+});
+
+el("copyLinkBtn").addEventListener("click", () => {
+  el("shareLinkOut").select();
+  navigator.clipboard.writeText(el("shareLinkOut").value).catch(()=>{});
+  el("copyLinkBtn").textContent = "Copié !";
+  setTimeout(() => el("copyLinkBtn").textContent = "Copier", 1500);
+});
+
+el("startGameBtn").addEventListener("click", () => {
+  roomRef.update({ phase: "ready" });
+});
+
+/* ---------- guest: join room ---------- */
+el("joinRoomBtn").addEventListener("click", () => {
+  const name = el("guestName").value.trim() || "Ta moitié";
+  const code = el("joinCodeInput").value.trim().toUpperCase();
+  hide("joinError");
+  if (code.length !== 4){ el("joinError").textContent = "Le code fait 4 caractères."; show("joinError"); return; }
+
+  const ref = db.ref("rooms/" + code);
+  ref.get().then(snap => {
+    if (!snap.exists()){ el("joinError").textContent = "Aucune partie trouvée avec ce code."; show("joinError"); return; }
+    roomCode = code;
+    roomRef = ref;
+    myRole = 1;
+    roomRef.child("players/1").set(name);
+    hide("guestJoin"); show("guestWaiting");
+    listenToRoom();
+  }).catch(() => { el("joinError").textContent = "Connexion impossible. Vérifie ta connexion."; show("joinError"); });
+});
+
+/* ---------- realtime listener ---------- */
+function listenToRoom(){
+  roomRef.on("value", (snap) => {
+    const state = snap.val();
+    if (!state) return;
+    render(state);
+  });
+}
+
+function render(state){
+  const players = state.players || {};
+  adminTopics = state.topics || DEFAULT_TOPICS;
+
+  if (state.phase === "lobby"){
+    if (myRole === 0){
+      if (players[1]){
+        hide("lobbyWaiting"); show("startGameBtn");
+      } else {
+        show("lobbyWaiting"); hide("startGameBtn");
+      }
+    }
+    return;
+  }
+
+  if (myRole === 1 && el("guestWaiting") && !el("guestWaiting").classList.contains("hidden") && state.phase !== "lobby"){
+    hide("guestWaiting");
+  }
+  hide("adminLobby"); hide("guestWaiting"); hide("adminSetup"); hide("guestJoin"); hide("roleScreen");
+  show("gameScreen");
+
+  el("scoreName1").textContent = players[0] || "Joueur 1";
+  el("scoreName2").textContent = players[1] || "Joueur 2";
+  el("score1").textContent = state.scores?.[0] ?? 0;
+  el("score2").textContent = state.scores?.[1] ?? 0;
+  el("roundNum").textContent = state.round;
+
+  if (myRole === 0) show("adminTopicsBlock"); else hide("adminTopicsBlock");
+
+  if (!el("wheelSvg").dataset.built || el("wheelSvg").dataset.builtFor !== adminTopics.join("|")){
+    buildBulbsOnce();
+    buildWheel(adminTopics);
+    el("wheelSvg").dataset.built = "1";
+    el("wheelSvg").dataset.builtFor = adminTopics.join("|");
+  }
+
+  const revealerIdx = state.revealerIdx;
+  const guesserIdx = 1 - revealerIdx;
+  const iAmRevealer = myRole === revealerIdx;
+  const iAmGuesser = myRole === guesserIdx;
+
+  const banner = el("turnBanner");
+  banner.classList.remove("waiting");
+  banner.innerHTML = `<b>${players[revealerIdx]}</b> tourne la roue et révèle la note en secret &nbsp;·&nbsp; <b>${players[guesserIdx]}</b> devine`;
+
+  hide("topicReveal"); hide("ticketWrap"); hide("hideTicketBtn"); hide("guessZone"); hide("resultZone"); hide("spinBtn");
+
+  if (state.phase === "ready"){
+    if (iAmRevealer){ show("spinBtn"); el("spinBtn").disabled = false; }
+  }
+
+  if (state.phase === "spinning"){
+    if (lastSpinToken !== state.spinToken){
+      lastSpinToken = state.spinToken;
+      animateWheel(state.targetIndex, adminTopics.length);
+    }
+  }
+
+  if (state.phase === "topic_revealed" || state.phase === "guessing" || state.phase === "result"){
+    el("topicText").textContent = state.currentTopic;
+    show("topicReveal");
+  }
+
+  if (state.phase === "topic_revealed"){
+    show("ticketWrap");
+    const ticket = el("ticket");
+    if (iAmRevealer){
+      el("ticketFrontMsg").textContent = `${players[revealerIdx]}, c'est ton tour de regarder`;
+      el("ticketFrontSub").textContent = "appuie pour révéler";
+      el("secretNumDisplay").textContent = state.secretNote;
+      ticket.classList.remove("locked");
+      ticket.onclick = () => {
+        ticket.classList.toggle("flipped");
+        if (ticket.classList.contains("flipped")) show("hideTicketBtn");
+      };
+      if (ticket.classList.contains("flipped")) show("hideTicketBtn");
+    } else {
+      el("ticketFrontMsg").textContent = `${players[revealerIdx]} regarde sa note secrète...`;
+      el("ticketFrontSub").textContent = "";
+      ticket.classList.remove("flipped");
+      ticket.classList.add("locked");
+      ticket.onclick = null;
+    }
+  }
+
+  if (state.phase === "guessing"){
+    if (iAmGuesser){
+      guessValue = state.guessValue ?? 5;
+      el("guessValue").textContent = guessValue;
+      el("guessLabel").textContent = `${players[guesserIdx]}, à ton avis, quelle note a choisi ${players[revealerIdx]} ?`;
+      show("guessZone");
+    } else {
+      banner.classList.add("waiting");
+      banner.innerHTML = `en attente de la réponse de <b>${players[guesserIdx]}</b>...`;
+    }
+  }
+
+  if (state.phase === "result"){
+    el("realNumOut").textContent = state.secretNote;
+    el("guessNumOut").textContent = state.guessValue;
+    const diff = Math.abs(state.secretNote - state.guessValue);
+    let verdict;
+    if (diff === 0) verdict = "Dans le mille !";
+    else if (diff <= 1) verdict = "Très proche !";
+    else if (diff <= 3) verdict = "Pas mal du tout";
+    else verdict = "Raté cette fois";
+    el("verdictText").textContent = verdict;
+    const pts = Math.max(0, 10 - diff * 2);
+    el("ptsEarnedText").textContent = `${players[guesserIdx]} gagne ${pts} point${pts > 1 ? "s" : ""}`;
+    show("resultZone");
+  }
+}
+
+/* ---------- wheel building & spin (visual, deterministic per client) ---------- */
+function buildBulbsOnce(){
+  const ring = el("bulbRing");
+  if (ring.dataset.built) return;
+  const count = 20;
+  for (let i = 0; i < count; i++){
+    const angle = (360 / count) * i;
+    const bulb = document.createElement("div");
+    bulb.className = "bulb";
+    bulb.style.transform = `rotate(${angle}deg) translate(150px) rotate(-${angle}deg)`;
+    bulb.style.animationDelay = (i * 0.08) + "s";
+    ring.appendChild(bulb);
+  }
+  ring.dataset.built = "1";
+}
+
+function buildWheel(topicsArr){
+  const svg = el("wheelSvg");
+  const validTopics = topicsArr.filter(t => t && t.trim());
+  const n = validTopics.length;
+  if (n === 0) return;
+  const seg = 360 / n;
+  const cx = 130, cy = 130, r = 128;
+  let paths = "";
+  validTopics.forEach((topic, i) => {
+    const startA = i * seg, endA = (i + 1) * seg;
+    const color = SLICE_COLORS[i % SLICE_COLORS.length];
+    const x1 = cx + r * Math.sin(startA * Math.PI / 180);
+    const y1 = cy - r * Math.cos(startA * Math.PI / 180);
+    const x2 = cx + r * Math.sin(endA * Math.PI / 180);
+    const y2 = cy - r * Math.cos(endA * Math.PI / 180);
+    const largeArc = seg > 180 ? 1 : 0;
+    paths += `<path d="M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${largeArc} 1 ${x2},${y2} Z" fill="${color}" stroke="#0F262A" stroke-width="2"/>`;
+    const midA = startA + seg / 2;
+    const textR = r * 0.62;
+    const tx = cx + textR * Math.sin(midA * Math.PI / 180);
+    const ty = cy - textR * Math.cos(midA * Math.PI / 180);
+    let rot = midA;
+    if (midA > 90 && midA < 270) rot += 180;
+    const fontSize = n > 10 ? 8 : (n > 6 ? 9.5 : 11);
+    const shortLabel = topic.length > 22 ? topic.slice(0, 20) + "…" : topic;
+    paths += `<text x="${tx}" y="${ty}" transform="rotate(${rot} ${tx} ${ty})" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="700" font-size="${fontSize}" fill="#0F262A">${shortLabel}</text>`;
+  });
+  svg.innerHTML = paths;
+}
+
+function animateWheel(targetIndex, n){
+  const seg = 360 / n;
+  const jitter = (Math.random() - 0.5) * seg * 0.6;
+  const targetCenterAngle = targetIndex * seg + seg / 2 + jitter;
+  const baseTarget = (360 - targetCenterAngle + 360) % 360;
+  const currentMod = ((currentRotation % 360) + 360) % 360;
+  let delta = baseTarget - currentMod;
+  if (delta <= 0) delta += 360;
+  const extraSpins = 5;
+  currentRotation += delta + extraSpins * 360;
+  el("wheelSvg").style.transform = `rotate(${currentRotation}deg)`;
+}
+
+/* ---------- actions ---------- */
+el("spinBtn").addEventListener("click", () => {
+  el("spinBtn").disabled = true;
+  const validTopics = adminTopics.filter(t => t.trim());
+  const n = validTopics.length;
+  const targetIndex = Math.floor(Math.random() * n);
+  roomRef.once("value").then(snap => {
+    const spinToken = (snap.val().spinToken || 0) + 1;
+    roomRef.update({ phase: "spinning", targetIndex, spinToken });
+    setTimeout(() => {
+      const secretNote = Math.floor(Math.random() * 10) + 1;
+      roomRef.update({
+        phase: "topic_revealed",
+        currentTopic: validTopics[targetIndex],
+        secretNote,
+        guessValue: 5
+      });
+    }, 4300);
+  });
+});
+
+el("hideTicketBtn").addEventListener("click", () => {
+  el("ticket").classList.remove("flipped");
+  roomRef.update({ phase: "guessing" });
+});
+
+el("guessDown").addEventListener("click", () => {
+  guessValue = Math.max(0, guessValue - 1);
+  el("guessValue").textContent = guessValue;
+});
+el("guessUp").addEventListener("click", () => {
+  guessValue = Math.min(10, guessValue + 1);
+  el("guessValue").textContent = guessValue;
+});
+
+el("validateGuessBtn").addEventListener("click", () => {
+  roomRef.once("value").then(snap => {
+    const state = snap.val();
+    const guesserIdx = 1 - state.revealerIdx;
+    const diff = Math.abs(state.secretNote - guessValue);
+    const pts = Math.max(0, 10 - diff * 2);
+    const newScores = { ...state.scores, [guesserIdx]: (state.scores[guesserIdx] || 0) + pts };
+    roomRef.update({ phase: "result", guessValue, scores: newScores });
+  });
+});
+
+el("nextRoundBtn").addEventListener("click", () => {
+  roomRef.once("value").then(snap => {
+    const state = snap.val();
+    roomRef.update({
+      phase: "ready",
+      round: state.round + 1,
+      revealerIdx: 1 - state.revealerIdx,
+      currentTopic: "", secretNote: 0, guessValue: 5
+    });
+  });
+});
+
+el("restartLink").addEventListener("click", () => {
+  if (roomRef) roomRef.off();
+  window.location.href = window.location.origin + window.location.pathname;
+});
+</script>
+</body>
+</html>
