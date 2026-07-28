@@ -517,9 +517,10 @@ if (urlParams.get("room")){
 
 /* ---------- role selection ---------- */
 el("chooseAdmin").addEventListener("click", () => {
+  getAudioCtx();
   hide("roleScreen"); show("adminSetup"); renderTopicsSetup("topicsList");
 });
-el("chooseGuest").addEventListener("click", () => { hide("roleScreen"); show("guestJoin"); });
+el("chooseGuest").addEventListener("click", () => { getAudioCtx(); hide("roleScreen"); show("guestJoin"); });
 el("backFromAdmin").addEventListener("click", () => { hide("adminSetup"); show("roleScreen"); });
 el("backFromGuest").addEventListener("click", () => { hide("guestJoin"); show("roleScreen"); });
 
@@ -774,6 +775,23 @@ function buildBulbsOnce(){
   ring.dataset.built = "1";
 }
 
+function wrapTopicLines(text, maxCharsPerLine){
+  const words = text.split(" ");
+  const lines = [];
+  let cur = "";
+  words.forEach(w => {
+    const test = cur ? cur + " " + w : w;
+    if (test.length > maxCharsPerLine && cur){ lines.push(cur); cur = w; }
+    else cur = test;
+  });
+  if (cur) lines.push(cur);
+  if (lines.length > 2){
+    const merged = lines.slice(1).join(" ");
+    lines.splice(1, lines.length - 1, merged.length > maxCharsPerLine ? merged.slice(0, maxCharsPerLine - 1) + "…" : merged);
+  }
+  return lines;
+}
+
 function buildWheel(topicsArr){
   const svg = el("wheelSvg");
   const validTopics = topicsArr.filter(t => t && t.trim());
@@ -781,6 +799,10 @@ function buildWheel(topicsArr){
   if (n === 0) return;
   const seg = 360 / n;
   const cx = 130, cy = 130, r = 128;
+  const fontSize = n > 10 ? 7.5 : (n > 6 ? 8.5 : 10);
+  const textR = r * 0.64;
+  const availableWidth = 2 * textR * Math.sin((seg / 2) * Math.PI / 180) * 0.92;
+  const maxCharsPerLine = Math.max(6, Math.floor(availableWidth / (fontSize * 0.58)));
   let paths = "";
   validTopics.forEach((topic, i) => {
     const startA = i * seg, endA = (i + 1) * seg;
@@ -792,14 +814,19 @@ function buildWheel(topicsArr){
     const largeArc = seg > 180 ? 1 : 0;
     paths += `<path d="M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${largeArc} 1 ${x2},${y2} Z" fill="${color}" stroke="#0F262A" stroke-width="2"/>`;
     const midA = startA + seg / 2;
-    const textR = r * 0.62;
     const tx = cx + textR * Math.sin(midA * Math.PI / 180);
     const ty = cy - textR * Math.cos(midA * Math.PI / 180);
     let rot = midA;
     if (midA > 90 && midA < 270) rot += 180;
-    const fontSize = n > 10 ? 8 : (n > 6 ? 9.5 : 11);
-    const shortLabel = topic.length > 22 ? topic.slice(0, 20) + "…" : topic;
-    paths += `<text x="${tx}" y="${ty}" transform="rotate(${rot} ${tx} ${ty})" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="700" font-size="${fontSize}" fill="#0F262A">${shortLabel}</text>`;
+    const lines = wrapTopicLines(topic, maxCharsPerLine);
+    const lineHeight = fontSize * 1.15;
+    const startOffset = -((lines.length - 1) * lineHeight) / 2;
+    const tspans = lines.map((line, li) => {
+      const estWidth = line.length * fontSize * 0.58;
+      const textLengthAttr = estWidth > availableWidth ? ` textLength="${availableWidth.toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : "";
+      return `<tspan x="${tx}" dy="${li === 0 ? startOffset : lineHeight}"${textLengthAttr}>${line}</tspan>`;
+    }).join("");
+    paths += `<text y="${ty}" transform="rotate(${rot} ${tx} ${ty})" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="700" font-size="${fontSize}" fill="#0F262A">${tspans}</text>`;
   });
   svg.innerHTML = paths;
 }
@@ -815,6 +842,64 @@ function animateWheel(targetIndex, n){
   const extraSpins = 5;
   currentRotation += delta + extraSpins * 360;
   el("wheelSvg").style.transform = `rotate(${currentRotation}deg)`;
+  const spinDuration = 4300;
+  scheduleTicks(spinDuration);
+  setTimeout(playChime, spinDuration);
+}
+
+/* ---------- sound effects (Web Audio API, no external files needed) ---------- */
+let audioCtx = null;
+function getAudioCtx(){
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function playTick(){
+  try{
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "square";
+    osc.frequency.value = 900;
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.05);
+  } catch(e){}
+}
+
+function scheduleTicks(duration){
+  let elapsed = 0;
+  let interval = 55;
+  function tick(){
+    playTick();
+    elapsed += interval;
+    interval *= 1.16;
+    if (elapsed < duration - 150) setTimeout(tick, interval);
+  }
+  tick();
+}
+
+function playChime(){
+  try{
+    const ctx = getAudioCtx();
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + i * 0.09;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.4);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.42);
+    });
+  } catch(e){}
 }
 
 /* ---------- actions ---------- */
