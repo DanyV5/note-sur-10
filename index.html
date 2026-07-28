@@ -775,21 +775,8 @@ function buildBulbsOnce(){
   ring.dataset.built = "1";
 }
 
-function wrapTopicLines(text, maxCharsPerLine){
-  const words = text.split(" ");
-  const lines = [];
-  let cur = "";
-  words.forEach(w => {
-    const test = cur ? cur + " " + w : w;
-    if (test.length > maxCharsPerLine && cur){ lines.push(cur); cur = w; }
-    else cur = test;
-  });
-  if (cur) lines.push(cur);
-  if (lines.length > 2){
-    const merged = lines.slice(1).join(" ");
-    lines.splice(1, lines.length - 1, merged.length > maxCharsPerLine ? merged.slice(0, maxCharsPerLine - 1) + "…" : merged);
-  }
-  return lines;
+function escapeHtml(str){
+  return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
 
 function buildWheel(topicsArr){
@@ -799,10 +786,10 @@ function buildWheel(topicsArr){
   if (n === 0) return;
   const seg = 360 / n;
   const cx = 130, cy = 130, r = 128;
-  const fontSize = n > 10 ? 7.5 : (n > 6 ? 8.5 : 10);
-  const textR = r * 0.64;
-  const availableWidth = 2 * textR * Math.sin((seg / 2) * Math.PI / 180) * 0.92;
-  const maxCharsPerLine = Math.max(6, Math.floor(availableWidth / (fontSize * 0.58)));
+  const fontSize = n > 10 ? 7.5 : (n > 6 ? 8.5 : 10.5);
+  const textR = r * 0.62;
+  const boxWidth = Math.max(30, 2 * textR * Math.sin((seg / 2) * Math.PI / 180) * 0.94);
+  const boxHeight = fontSize * 2.6;
   let paths = "";
   validTopics.forEach((topic, i) => {
     const startA = i * seg, endA = (i + 1) * seg;
@@ -818,15 +805,12 @@ function buildWheel(topicsArr){
     const ty = cy - textR * Math.cos(midA * Math.PI / 180);
     let rot = midA;
     if (midA > 90 && midA < 270) rot += 180;
-    const lines = wrapTopicLines(topic, maxCharsPerLine);
-    const lineHeight = fontSize * 1.15;
-    const startOffset = -((lines.length - 1) * lineHeight) / 2;
-    const tspans = lines.map((line, li) => {
-      const estWidth = line.length * fontSize * 0.58;
-      const textLengthAttr = estWidth > availableWidth ? ` textLength="${availableWidth.toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : "";
-      return `<tspan x="${tx}" dy="${li === 0 ? startOffset : lineHeight}"${textLengthAttr}>${line}</tspan>`;
-    }).join("");
-    paths += `<text y="${ty}" transform="rotate(${rot} ${tx} ${ty})" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="700" font-size="${fontSize}" fill="#0F262A">${tspans}</text>`;
+    const fx = tx - boxWidth / 2, fy = ty - boxHeight / 2;
+    const label = escapeHtml(topic);
+    paths += `<foreignObject x="${fx}" y="${fy}" width="${boxWidth}" height="${boxHeight}" transform="rotate(${rot} ${tx} ${ty})">` +
+      `<div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">` +
+      `<div style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center;font-family:'Baloo 2',sans-serif;font-weight:700;font-size:${fontSize}px;line-height:1.15;color:#0F262A;word-break:break-word;">${label}</div>` +
+      `</div></foreignObject>`;
   });
   svg.innerHTML = paths;
 }
